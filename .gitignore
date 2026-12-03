@@ -1,0 +1,6 @@
+# 构建用大文件，不进仓库
+_build/
+*.csv
+node_modules/
+.DS_Store
+Thumbs.db
