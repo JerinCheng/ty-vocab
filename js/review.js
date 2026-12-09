@@ -98,8 +98,7 @@ const Review = (() => {
   function renderRecog(){
     const rec = S.card.item.rec;
     const card = $('rv-card');
-    card.innerHTML = '<div class="rv-label">看英文 · 你认识它吗</div>' +
-      '<div class="rv-word">' + esc(rec.w) + '</div>' +
+    card.innerHTML = '<div class="rv-word">' + esc(rec.w) + '</div>' +
       (rec.ph ? '<div class="rv-phon">/' + esc(rec.ph) + '/</div>' : '') +
       '<div class="rv-mean-box hidden" id="rv-mean-box">' + senseHTML(rec, 4) + '</div>';
 
@@ -120,8 +119,7 @@ const Review = (() => {
   function renderSpell(){
     const rec = S.card.item.rec;
     const card = $('rv-card');
-    card.innerHTML = '<div class="rv-label">看中文 · 拼出英文</div>' +
-      '<div class="rv-zh-box">' + senseHTML(rec, 3) + '</div>' +
+    card.innerHTML = '<div class="rv-zh-box">' + senseHTML(rec, 3) + '</div>' +
       '<div class="rv-typing"><input id="rv-input" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="输入英文单词"></div>' +
       '<div class="rv-pattern" id="rv-pattern"></div>';
 
