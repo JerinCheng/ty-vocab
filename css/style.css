@@ -299,10 +299,12 @@ body.reduced-bg .bg-char, body.reduced-bg .bg-deco{ animation:none !important; }
 .form-chip i{ font-style:normal; font-size:10px; font-weight:800; color:var(--mint-deep); }
 .usage-list{ display:flex; flex-direction:column; gap:10px; }
 .usage-item{
-  display:flex; gap:10px; align-items:flex-start; font-size:14px; line-height:1.6;
-  background:#fff; border:1px solid var(--stroke); border-radius:14px; padding:11px 14px;
+  position:relative; background:#fff; border:1px solid var(--stroke); border-radius:14px;
+  padding:12px 16px 12px 30px; box-shadow:0 3px 10px rgba(70,90,82,.04);
 }
-.usage-item b{ color:var(--coral); font-size:14px; line-height:1.4; }
+.usage-item::before{ content:"·"; position:absolute; left:14px; top:7px; color:var(--coral); font-weight:900; font-size:20px; }
+.usage-pat{ font-size:14px; font-weight:700; color:var(--ink); line-height:1.5; }
+.usage-zh{ font-size:12px; color:var(--muted); margin-top:4px; line-height:1.6; }
 .word-stats{
   margin-top:28px; padding:16px; border-radius:18px;
   background:#fff; border:1px solid var(--stroke); box-shadow:var(--shadow);

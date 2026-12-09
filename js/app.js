@@ -61,7 +61,6 @@ const App = (() => {
     $('w-phonetic').textContent = '';
     $('w-tags').innerHTML = '';
     $('w-zh').innerHTML = '<div class="placeholder-note">正在查词…</div>';
-    $('w-en').innerHTML = '<div class="placeholder-note">正在加载…</div>';
     $('w-ex').innerHTML = '<div class="placeholder-note">正在加载…</div>';
     $('w-forms-block').classList.add('hidden');
     $('w-usage-block').classList.add('hidden');
@@ -118,10 +117,8 @@ const App = (() => {
         entry.ph = d.phonetic;
         $('w-phonetic').textContent = '/' + d.phonetic + '/';
       }
-      renderEn(d.en);
       if (!hasLocalEx) renderExamples(d.examples || []);
     }).catch(() => {
-      renderEn([]);
       if (!hasLocalEx) renderExamples([]);
     });
   }
@@ -185,19 +182,12 @@ const App = (() => {
       return;
     }
     block.classList.remove('hidden');
-    $('w-usage').innerHTML = usage.map(u =>
-      '<div class="usage-item"><b>·</b><span>' + esc(u) + '</span></div>'
-    ).join('');
-  }
-
-  function renderEn(list){
-    if (!list || !list.length){
-      $('w-en').innerHTML = '<div class="placeholder-note">暂无英文释义（可能未联网，稍后再试）。</div>';
-      return;
-    }
-    $('w-en').innerHTML = list.map(x =>
-      '<div class="en-item"><span class="en-pos">' + esc(x.pos || '') + '</span>' + esc(x.def) + '</div>'
-    ).join('');
+    $('w-usage').innerHTML = usage.map(u => {
+      const pat = Array.isArray(u) ? u[0] : u;
+      const zh = Array.isArray(u) ? (u[1] || '') : '';
+      return '<div class="usage-item"><div class="usage-pat">' + esc(pat) + '</div>' +
+        (zh ? '<div class="usage-zh">' + esc(zh) + '</div>' : '') + '</div>';
+    }).join('');
   }
 
   function renderExamples(exs){
@@ -227,7 +217,6 @@ const App = (() => {
     $('w-phonetic').textContent = '';
     $('w-tags').innerHTML = '';
     $('w-zh').innerHTML = '<div class="placeholder-note">😿 没查到「' + esc(q) + '」。<br>检查一下拼写，或换个常用词；也可能是当前没有网络。离线词库覆盖 5.8 万常用词。</div>';
-    $('w-en').innerHTML = '<div class="placeholder-note">—</div>';
     $('w-ex').innerHTML = '<div class="placeholder-note">—</div>';
     $('w-add').disabled = true;
     $('w-add').textContent = '没有可加入的词条';
