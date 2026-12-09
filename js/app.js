@@ -34,54 +34,19 @@ const App = (() => {
   function renderHome(){
     const all = Store.all();
     const due = Store.due();
-    const t = Store.today();
-    $('home-total').textContent = all.length;
-    $('home-due').textContent = due.length;
-    $('home-done').textContent = t.reviews || 0;
     $('home-streak').textContent = Store.streak();
     $('home-greet').textContent = greet();
-
     $('bank-sub').textContent = all.length ? all.length + ' 个单词' : '去添加第一个单词';
     $('review-sub').textContent = due.length ? ('今天有 ' + due.length + ' 个待复习') : (all.length ? '今天的都背完啦' : '先添加些单词吧');
 
-    const tip = $('home-tip-text');
-    if (!all.length) tip.textContent = '小提示：查词后点「加入单词本」，它就会按遗忘曲线安排复习哦。';
-    else if (due.length) tip.textContent = '今天有 ' + due.length + ' 个单词到期了，记忆正在变淡，快去滚动复习吧。';
-    else tip.textContent = '今天的复习完成啦 🎉 猫猫狗狗都在夸你。';
-
-    renderWeek();
-
-    // 吉祥物
     document.querySelectorAll('.entry-mascot').forEach(el => {
       el.innerHTML = BG.mascot(el.dataset.mascot);
     });
     const badge = $('brand-badge');
     if (badge && !badge.dataset.done){
       badge.innerHTML = BG.svg(BG.chars[Math.floor(Math.random() * BG.chars.length)]);
-      badge.style.padding = '0';
       badge.dataset.done = '1';
     }
-  }
-
-  function renderWeek(){
-    const box = $('week-days');
-    if (!box) return;
-    const names = ['日','一','二','三','四','五','六'];
-    const stats = Store.stats();
-    let html = '', filled = 0;
-    for (let i = 6; i >= 0; i--){
-      const d = new Date();
-      d.setDate(d.getDate() - i);
-      const k = Store.dayKey(d);
-      const s = stats[k];
-      const on = !!(s && s.reviews > 0);
-      if (on) filled++;
-      const today = i === 0;
-      html += '<div class="week-day"><div class="week-dot' + (on ? ' on' : '') + (today ? ' today' : '') + '">' + (on ? '✓' : '·') + '</div>' +
-        '<div class="week-label">' + (today ? '今天' : '周' + names[d.getDay()]) + '</div></div>';
-    }
-    box.innerHTML = html;
-    $('week-summary').textContent = filled + ' / 7 天';
   }
 
   /* ---------- 查词 ---------- */
@@ -92,14 +57,14 @@ const App = (() => {
     nav('word');
     $('word-scroll').scrollTop = 0;
 
-    // 骨架
     $('w-word').textContent = q;
     $('w-phonetic').textContent = '';
     $('w-tags').innerHTML = '';
     $('w-zh').innerHTML = '<div class="placeholder-note">正在查词…</div>';
     $('w-en').innerHTML = '<div class="placeholder-note">正在加载…</div>';
     $('w-ex').innerHTML = '<div class="placeholder-note">正在加载…</div>';
-    $('w-offline-badge').classList.add('hidden');
+    $('w-forms-block').classList.add('hidden');
+    $('w-usage-block').classList.add('hidden');
     $('w-stats').classList.add('hidden');
     $('w-delete').classList.add('hidden');
     $('w-add').classList.remove('hidden');
@@ -108,15 +73,17 @@ const App = (() => {
 
     current = { entry: null, fromBank: !!opts.fromBank, audio: '' };
 
-    let entry = null;
-    if (opts.fromBank){
+    let entry = await Dict.lookup(q);
+    if (!entry && opts.fromBank){
       const rec = Store.get(q);
       if (rec){
-        entry = { w: rec.w, ph: rec.ph, tr: rec.tr, tag: rec.tag, collins: rec.collins, oxford: rec.oxford, bnc: rec.bnc, frq: rec.frq, source: 'offline', mt: rec.mt };
+        entry = {
+          w: rec.w, ph: rec.ph, tr: rec.tr, tag: rec.tag,
+          collins: rec.collins, oxford: rec.oxford, bnc: rec.bnc, frq: rec.frq,
+          syl: rec.syl || rec.w, forms: rec.forms || [], examples: rec.examples || [], usage: rec.usage || [],
+          source: 'offline'
+        };
       }
-    }
-    if (!entry){
-      entry = await Dict.lookup(q);
     }
     if (screen !== 'word') return;
 
@@ -125,23 +92,25 @@ const App = (() => {
       return;
     }
     current.entry = entry;
-    $('w-word').textContent = entry.w || q;
+    $('w-word').textContent = entry.syl || entry.w || q;
     $('w-phonetic').textContent = entry.ph ? '/' + entry.ph + '/' : '';
 
-    // 标签
-    const tagHtml = [];
-    Dict.tags(entry.tag).forEach(t => tagHtml.push('<span class="tag">' + esc(t) + '</span>'));
-    if (entry.collins) tagHtml.push('<span class="tag amber">柯林斯 ' + '★'.repeat(Math.min(5, entry.collins)) + '</span>');
-    if (entry.oxford) tagHtml.push('<span class="tag amber">牛津核心</span>');
+    const tagHtml = Dict.tags(entry.tag).map(t => '<span class="tag">' + esc(t) + '</span>');
     $('w-tags').innerHTML = tagHtml.join('');
-
-    if (entry.source === 'offline') $('w-offline-badge').classList.remove('hidden');
-    else $('w-offline-badge').classList.add('hidden');
 
     renderZh(entry);
     renderMeta(entry);
+    renderForms(entry.forms);
+    renderUsage(entry.usage);
 
-    // 在线补充
+    const hasLocalEx = !!(entry.examples && entry.examples.length);
+    if (hasLocalEx){
+      Dict.translatePairs(entry.examples).then(pairs => {
+        if (!current || !current.entry || current.entry.w !== entry.w) return;
+        renderExamples(pairs);
+      });
+    }
+
     Dict.enrich(entry.w).then(d => {
       if (!current || !current.entry || current.entry.w !== entry.w) return;
       current.audio = d.audio || '';
@@ -150,26 +119,26 @@ const App = (() => {
         $('w-phonetic').textContent = '/' + d.phonetic + '/';
       }
       renderEn(d.en);
-      renderExamples(d.examples, d.en);
+      if (!hasLocalEx) renderExamples(d.examples || []);
     }).catch(() => {
       renderEn([]);
-      renderExamples([], []);
+      if (!hasLocalEx) renderExamples([]);
     });
   }
 
   function renderZh(entry){
-    const list = Dict.senses(entry.tr);
-    if (!list.length){
-      const note = entry.mt ? '中文释义来自机器翻译：' + entry.mt : '离线词库中没有这个词的中文释义（可以点 🔊 听发音）。';
+    const groups = Dict.groupSenses(entry.tr);
+    if (!groups.length){
+      const note = entry.mt ? '中文释义来自机器翻译：' + entry.mt : '这个词暂无中文释义，可以点右上角 🔊 听发音。';
       $('w-zh').innerHTML = '<div class="placeholder-note">' + esc(note) + '</div>';
       return;
     }
     const kc = Dict.keyCount(entry);
     let html = '';
     if (kc > 0) html += '<div class="sense-note">下划线标注的是常用释义</div>';
-    list.forEach((s, i) => {
-      html += '<div class="sense-item"><span class="pos ' + esc(s.pos) + '">' + esc(s.pos || '·') + '</span>' +
-        '<span class="sense-text' + (i < kc ? ' key' : '') + '">' + esc(s.text) + '</span></div>';
+    groups.forEach((g, i) => {
+      html += '<div class="sense-item"><span class="pos">' + esc(g.pos || '·') + '</span>' +
+        '<span class="sense-text' + (i < kc ? ' key' : '') + '">' + esc(g.text) + '</span></div>';
     });
     $('w-zh').innerHTML = html;
   }
@@ -197,6 +166,30 @@ const App = (() => {
     }
   }
 
+  function renderForms(forms){
+    const block = $('w-forms-block');
+    if (!forms || !forms.length){
+      block.classList.add('hidden');
+      return;
+    }
+    block.classList.remove('hidden');
+    $('w-forms').innerHTML = forms.map(f =>
+      '<span class="form-chip"><i>' + esc(f[0]) + '</i>' + esc(f[1]) + '</span>'
+    ).join('');
+  }
+
+  function renderUsage(usage){
+    const block = $('w-usage-block');
+    if (!usage || !usage.length){
+      block.classList.add('hidden');
+      return;
+    }
+    block.classList.remove('hidden');
+    $('w-usage').innerHTML = usage.map(u =>
+      '<div class="usage-item"><b>·</b><span>' + esc(u) + '</span></div>'
+    ).join('');
+  }
+
   function renderEn(list){
     if (!list || !list.length){
       $('w-en').innerHTML = '<div class="placeholder-note">暂无英文释义（可能未联网，稍后再试）。</div>';
@@ -209,7 +202,7 @@ const App = (() => {
 
   function renderExamples(exs){
     if (!exs || !exs.length){
-      $('w-ex').innerHTML = '<div class="placeholder-note">暂无例句（网络不可用时会这样）。</div>';
+      $('w-ex').innerHTML = '<div class="placeholder-note">暂无例句。</div>';
       return;
     }
     const w = ((current && current.entry && current.entry.w) || '').toLowerCase();
@@ -220,9 +213,12 @@ const App = (() => {
       if (idx < 0) return esc(raw);
       return esc(raw.slice(0, idx)) + '<b>' + esc(raw.slice(idx, idx + w.length)) + '</b>' + esc(raw.slice(idx + w.length));
     }
-    $('w-ex').innerHTML = exs.map(x => {
-      return '<div class="ex-item"><div class="ex-en">' + highlight(x.en) + '</div>' + (x.zh ? '<div class="ex-zh">' + esc(x.zh) + '</div>' : '') + '</div>';
-    }).join('');
+    $('w-ex').innerHTML = exs.map(x =>
+      '<div class="ex-item"><div class="ex-en">' + highlight(x.en) + '</div>' +
+      (x.zh ? '<div class="ex-zh">' + esc(x.zh) + '</div>' : '') +
+      (x.src ? '<div class="ex-src">— ' + esc(x.src) + '</div>' : '') +
+      '</div>'
+    ).join('');
   }
 
   function renderNotFound(q){
@@ -274,7 +270,7 @@ const App = (() => {
     const now = Date.now();
     box.innerHTML = list.map(x => {
       const due = (x.srs.due || 0) <= now;
-      const first = Dict.senses(x.tr)[0];
+      const first = Dict.groupSenses(x.tr)[0];
       const zh = first ? ((first.pos ? first.pos + ' ' : '') + first.text) : '（暂无释义）';
       const st = x.srs.strength || 0;
       return '<button class="bank-item" data-w="' + esc(x.w) + '">' +

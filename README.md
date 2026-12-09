@@ -1,17 +1,26 @@
-# TY不想背单词 🐱🐶
+# TY不想背单词 · v1.5 🐱🐶
 
 一个装进 iPhone 主屏幕的背单词 PWA：查词 → 加入单词本 → 按遗忘曲线滚动复习。
 
-## 功能
+## v1.5 更新
 
-- 🔍 查词：58,000+ 常用词离线中文释义 + 音标 + 词性；在线补充英文释义、中英例句
-- 📒 单词本：搜索 / 排序 / 删除，查看复习次数、记忆强度、下次复习时间
-- 🔁 背单词：两种卡片自动轮换
-  - 看中文 → 拼写英文（💡 提示逐字母揭示）
-  - 看英文 → 认识 / 不认识（底部按钮 + 左右滑）
-- 🧠 遗忘曲线：类 SM-2 算法，根据对错、是否用提示、反应时长、认识速度自动调整记忆强度与复习间隔
-- 🎨 每天随机背景：101 个手绘小角色（深色主题，学习时自动降噪）
-- 📴 离线可用：单词本和已加载的词条断网也能背
+- 🎨 全站浅色主题：米白底 + 薄荷绿 / 珊瑚粉 / 奶黄，白天看更清爽
+- 🖼️ 背景 2.0：111 个原创小团子，3×4 网格非重叠排布，每天随机
+  - 随机小动作：眨眼、摇头、歪头、微笑、招手、蹦跳、耳朵抖
+  - 星星 / 爱心 / 云朵 / 月亮 / 花瓣 / 小草等温馨装饰
+  - 保留「换个背景」，点击即换一整套
+- 📖 词条页升级
+  - 单词按音节/词根用 `·` 分隔：im·pos·si·ble
+  - 音标同行显示
+  - 词性统一为 n. / v. / adj. / adv.（不区分可数、及物）
+  - 中文释义 + 英文释义 + 2 条中国日报例句（带中文翻译与来源）
+  - 常见变形（名词/形容词/副词/动词形式）
+  - 常用用法（如 want to do sth / depend on sth / be aware of sth）
+- 🔁 复习页
+  - 左下「认识」、右下「不认识」，不设"记忆模糊"
+  - 移除左右滑，只保留按钮
+  - 去掉操作提示、计时器与鸡汤文案，界面更简洁
+- 🧠 复习算法：类 SM-2，根据对错、提示次数、反应时长自动调整记忆强度与间隔
 
 ## 本地预览
 
@@ -20,22 +29,11 @@ python -m http.server 8765
 # 打开 http://127.0.0.1:8765
 ```
 
-## 部署到 GitHub Pages
+## 部署
 
-1. 在 GitHub 新建一个仓库（例如 `ty-vocab`），不要勾选 README
-2. 在本目录执行：
+已部署在 GitHub Pages：
 
-```bash
-git init
-git add .
-git commit -m "init"
-git branch -M main
-git remote add origin https://github.com/<你的用户名>/<仓库名>.git
-git push -u origin main
-```
-
-3. 仓库 Settings → Pages → Source 选择 `Deploy from a branch` → `main` / `(root)` → Save
-4. 等 1 分钟，访问 `https://<用户名>.github.io/<仓库名>/`
+https://jerincheng.github.io/ty-vocab/
 
 ## 安装到 iPhone
 
@@ -47,7 +45,8 @@ git push -u origin main
 
 ## 数据来源
 
-- 离线词库：[ECDICT](https://github.com/skywind3000/ECDICT)（MIT）
-- 英文释义：dictionaryapi.dev
-- 例句：Vocabulary.com Corpus API（在线）
-- 例句中文：MyMemory 翻译（在线，仅供辅助）
+- 离线词库：[ECDICT](https://github.com/skywind3000/ECDICT)（MIT），58,226 词
+- 例句：China Daily 英文新闻语料（离线索引 7,994 词），不足时在线补充
+- 英文释义：dictionaryapi.dev / Vocabulary.com
+- 例句中文：MyMemory 翻译（在线辅助）
+- 音节切分：pyphen

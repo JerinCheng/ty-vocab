@@ -30,7 +30,12 @@ const Dict = (() => {
       w: row[0], ph: row[1] || '', tr: row[2] || '',
       collins: +row[3] || 0, oxford: +row[4] || 0,
       bnc: +row[5] || 0, frq: +row[6] || 0,
-      tag: row[7] || '', source: 'offline'
+      tag: row[7] || '',
+      syl: row[8] || row[0],
+      forms: row[9] || [],
+      examples: row[10] || [],
+      usage: row[11] || [],
+      source: 'offline'
     };
   }
 
@@ -54,6 +59,31 @@ const Dict = (() => {
       }
       return { pos: '', text: line };
     });
+  }
+
+  function stripMarkers(t){
+    return String(t || '')
+      .replace(/[（(](?:可数|不可数|及物|不及物)[)）]/g, '')
+      .replace(/[\[【](?:C|U|C\/U|U\/C)[\]】]/gi, '')
+      .trim();
+  }
+
+  function groupSenses(tr){
+    const list = senses(tr);
+    const groups = [];
+    const index = {};
+    list.forEach(s => {
+      const text = stripMarkers(s.text);
+      if (!text) return;
+      const pos = s.pos || '';
+      if (index[pos] === undefined){
+        index[pos] = groups.length;
+        groups.push({ pos, text });
+      } else {
+        groups[index[pos]].text += '；' + text;
+      }
+    });
+    return groups;
   }
 
   const TAG_MAP = { zk: '中考', gk: '高考', cet4: '四级', cet6: '六级', ky: '考研', toefl: '托福', ielts: '雅思', gre: 'GRE' };
@@ -92,6 +122,22 @@ const Dict = (() => {
         localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
       } catch (e){ /* 配额满了就放弃缓存 */ }
     }, 300);
+  }
+
+  const EX_KEY = 'ty_ex_v1';
+  let exCache = (() => { try { return JSON.parse(localStorage.getItem(EX_KEY)) || {}; } catch (e){ return {}; } })();
+  let exTimer = null;
+  function saveExCache(){
+    clearTimeout(exTimer);
+    exTimer = setTimeout(() => {
+      try {
+        const keys = Object.keys(exCache);
+        if (keys.length > 400){
+          keys.slice(0, keys.length - 400).forEach(k => delete exCache[k]);
+        }
+        localStorage.setItem(EX_KEY, JSON.stringify(exCache));
+      } catch (e){}
+    }, 250);
   }
 
   function fetchJson(url, ms){
@@ -141,6 +187,24 @@ const Dict = (() => {
     return list;
   }
 
+  async function translatePairs(pairs){
+    const list = (pairs || []).slice(0, 2);
+    const out = [];
+    for (const p of list){
+      const en = String(p[0] || '').trim();
+      const src = p[1] || '';
+      if (!en) continue;
+      const ck = en.slice(0, 90);
+      let zh = exCache[ck] || '';
+      if (!zh){
+        try { zh = await translateText(en); } catch (e){ zh = ''; }
+        if (zh){ exCache[ck] = zh; saveExCache(); }
+      }
+      out.push({ en, zh, src });
+    }
+    return out;
+  }
+
   async function machineTranslate(word){
     const url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(word) + '&langpair=en|zh-CN';
     const data = await fetchJson(url, 6000);
@@ -187,7 +251,7 @@ const Dict = (() => {
       const text = String(s.sentence).replace(/\s+/g, ' ').trim();
       if (text.length > 150) continue;
       if (!re.test(text)) continue;
-      out.push({ en: text, zh: '' });
+      out.push({ en: text, zh: '', src: 'Vocabulary.com' });
       if (out.length >= 3) break;
     }
     return out;
@@ -217,7 +281,7 @@ const Dict = (() => {
         if (seen[k]) return;
         seen[k] = 1; merged.push(x);
       };
-      (od && od.exs ? od.exs : []).forEach(push);
+      (od && od.exs ? od.exs.map(x => ({ en: x.en, zh: x.zh || '', src: 'Dictionary' })) : []).forEach(push);
       corpus.forEach(push);
       data.examples = merged.slice(0, 3);
       if (data.examples.length){
@@ -241,5 +305,5 @@ const Dict = (() => {
     }, 220);
   }
 
-  return { lookup, enrich, local, senses, tags, keyCount, norm, preload, loadChunk };
+  return { lookup, enrich, local, senses, groupSenses, stripMarkers, tags, keyCount, norm, preload, loadChunk, translatePairs };
 })();

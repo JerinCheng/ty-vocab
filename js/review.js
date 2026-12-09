@@ -48,14 +48,7 @@ const Review = (() => {
     $('rv-head').style.visibility = 'visible';
     document.body.classList.add('reviewing');
     updateProgress();
-    updateTimer();
-    S.timer = setInterval(updateTimer, 1000);
     next();
-  }
-
-  function updateTimer(){
-    if (!S) return;
-    $('rv-timer').textContent = fmtTime(Math.floor((Date.now() - S.startedAt) / 1000));
   }
 
   function updateProgress(){
@@ -97,7 +90,7 @@ const Review = (() => {
   }
 
   function senseHTML(rec, limit){
-    const list = Dict.senses(rec.tr).slice(0, limit || 8);
+    const list = Dict.groupSenses(rec.tr).slice(0, limit || 8);
     if (!list.length) return '<div class="rv-zh-line">（暂无中文释义）</div>';
     return list.map(s => '<div class="rv-zh-line">' + (s.pos ? '<span class="pos">' + esc(s.pos) + '</span>' : '') + esc(s.text) + '</div>').join('');
   }
@@ -108,8 +101,7 @@ const Review = (() => {
     card.innerHTML = '<div class="rv-label">看英文 · 你认识它吗</div>' +
       '<div class="rv-word">' + esc(rec.w) + '</div>' +
       (rec.ph ? '<div class="rv-phon">/' + esc(rec.ph) + '/</div>' : '') +
-      '<div class="rv-mean-box hidden" id="rv-mean-box">' + senseHTML(rec, 4) + '</div>' +
-      '<div class="rv-tap-mean" id="rv-tap-mean">想不起来？点一下卡片看释义</div>';
+      '<div class="rv-mean-box hidden" id="rv-mean-box">' + senseHTML(rec, 4) + '</div>';
 
     $('rv-mean-box').className = 'rv-mean-box hidden';
 
@@ -119,12 +111,10 @@ const Review = (() => {
       if (S.card.peeked) return;
       S.card.peeked = true;
       $('rv-mean-box').classList.remove('hidden');
-      $('rv-tap-mean').outerHTML = '<div class="rv-peeked">👀 已经偷看啦 · 这次评分会低一点</div>';
     };
     card.addEventListener('click', tap);
 
     setActionsRecog();
-    bindSwipe();
   }
 
   function renderSpell(){
@@ -148,11 +138,10 @@ const Review = (() => {
   function setActionsRecog(){
     const wrap = $('rv-actions');
     wrap.className = 'rv-actions';
-    wrap.innerHTML = '<button class="rv-btn rv-no" id="rv-no"><b>✕</b><span>不认识</span></button>' +
-      '<button class="rv-btn rv-yes" id="rv-yes"><b>✓</b><span>认识</span></button>';
+    wrap.innerHTML = '<button class="rv-btn rv-yes" id="rv-yes"><b>✓</b><span>认识</span></button>' +
+      '<button class="rv-btn rv-no" id="rv-no"><b>✕</b><span>不认识</span></button>';
     $('rv-no').onclick = () => answerRecog(false);
     $('rv-yes').onclick = () => answerRecog(true);
-    $('rv-swipe-hint').classList.remove('hidden');
   }
 
   function setActionsSpell(){
@@ -162,7 +151,6 @@ const Review = (() => {
       '<button class="rv-btn rv-yes rv-submit" id="rv-submit"><b>✓</b><span>提交答案</span></button>';
     $('rv-hint').onclick = useHint;
     $('rv-submit').onclick = submitSpell;
-    $('rv-swipe-hint').classList.add('hidden');
   }
 
   function useHint(){
@@ -241,8 +229,6 @@ const Review = (() => {
       // 不认识：先展示释义
       const box = $('rv-mean-box');
       if (box) box.classList.remove('hidden');
-      const tip = $('rv-tap-mean');
-      if (tip) tip.outerHTML = '<div class="rv-peeked">没关系，记住它，稍后会再出现</div>';
       feedback('✗ 再记一遍', 'bad', 900);
       requeue(rec, 'recog');
       setTimeout(() => { if (S) slideOut('left'); }, 1700);
@@ -293,42 +279,6 @@ const Review = (() => {
     fbTimer = setTimeout(() => fb.classList.remove('show'), ms || 800);
   }
 
-  /* ---------- 左右滑 ---------- */
-  function bindSwipe(){
-    const card = $('rv-card');
-    let sx = 0, sy = 0, dx = 0, active = false;
-    card.addEventListener('pointerdown', e => {
-      if (!S || !S.card || S.locked) return;
-      active = true; sx = e.clientX; sy = e.clientY; dx = 0;
-      card.style.transition = 'none';
-      try { card.setPointerCapture(e.pointerId); } catch (err){}
-    });
-    card.addEventListener('pointermove', e => {
-      if (!active) return;
-      const mx = e.clientX - sx, my = e.clientY - sy;
-      if (Math.abs(my) > Math.abs(mx) * 1.5) return;
-      dx = mx;
-      if (Math.abs(dx) > 8) S.card.moved = true;
-      card.style.transform = 'translateX(' + dx + 'px) rotate(' + (dx / 24).toFixed(1) + 'deg)';
-      card.style.opacity = 1 - Math.min(Math.abs(dx) / 700, .3);
-    });
-    const end = () => {
-      if (!active) return;
-      active = false;
-      card.style.transition = '';
-      if (Math.abs(dx) > 88){
-        card.style.transform = ''; card.style.opacity = '';
-        answerRecog(dx > 0, true);
-      } else {
-        card.style.transform = ''; card.style.opacity = '';
-      }
-      dx = 0;
-      setTimeout(() => { if (S && S.card) S.card.moved = false; }, 60);
-    };
-    card.addEventListener('pointerup', end);
-    card.addEventListener('pointercancel', end);
-  }
-
   /* ---------- 结束 / 空状态 ---------- */
   function finish(){
     if (!S) return;
@@ -348,15 +298,7 @@ const Review = (() => {
       '<div class="done-stat"><b>' + stats.words + '</b><span>复习词数</span></div>' +
       '<div class="done-stat"><b>' + (stats.spellAcc == null ? '—' : stats.spellAcc + '%') + '</b><span>拼写正确率</span></div>' +
       '<div class="done-stat"><b>' + stats.time + '</b><span>用时</span></div>';
-    const quotes = [
-      '认真背单词的你，今天也超棒。',
-      '记不住没关系，多滚动几轮就记住啦。',
-      '猫猫狗狗都在给你加油 🐱🐶',
-      '今天的努力，会在某天突然开花。',
-      '休息一下，让大脑自己整理记忆吧。'
-    ];
-    $('rv-done-quote').textContent = quotes[Math.floor(Math.random() * quotes.length)];
-    $('rv-done').querySelector('.done-mascot').innerHTML = BG.svg(BG.chars[Math.floor(Math.random() * BG.chars.length)]);
+    $('rv-done-mascot').innerHTML = BG.svg(BG.chars[Math.floor(Math.random() * BG.chars.length)]);
     App.confetti(26);
     Store.flush();
     S.active = false;

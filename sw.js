@@ -1,5 +1,5 @@
 /* TY不想背单词 · Service Worker */
-const VERSION = 'ty-v1.1.0';
+const VERSION = 'ty-v1.5.0';
 const SHELL = [
   './',
   './index.html',

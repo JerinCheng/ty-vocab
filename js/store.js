@@ -50,6 +50,10 @@ const Store = (() => {
       w: entry.w, ph: entry.ph || '', tr: entry.tr || '', tag: entry.tag || '',
       collins: entry.collins || 0, oxford: entry.oxford || 0, bnc: entry.bnc || 0, frq: entry.frq || 0,
       mt: entry.mt || '',
+      syl: entry.syl || entry.w,
+      forms: entry.forms || [],
+      examples: entry.examples || [],
+      usage: entry.usage || [],
       addedAt: Date.now(),
       srs: SRS.newState()
     };

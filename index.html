@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TY不想背单词">
-<meta name="theme-color" content="#0b1515">
-<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#faf7f2">
+<meta name="color-scheme" content="light">
 <meta name="format-detection" content="telephone=no">
 <title>TY不想背单词</title>
 <link rel="manifest" href="manifest.json">
@@ -26,13 +26,13 @@
     <div class="home-wrap">
       <header class="home-head">
         <div class="brand">
-          <div class="brand-badge" id="brand-badge">🐱</div>
+          <div class="brand-badge" id="brand-badge"></div>
           <div class="brand-text">
             <h1>TY不想背单词</h1>
             <p id="home-greet">今天也要元气满满</p>
           </div>
         </div>
-        <div class="streak-pill" id="streak-pill"><span>🔥</span><b id="home-streak">0</b><i>天</i></div>
+        <div class="streak-pill"><span>🔥</span><b id="home-streak">0</b><i>天</i></div>
       </header>
 
       <form class="search-bar" id="search-form" autocomplete="off">
@@ -41,42 +41,23 @@
         <button type="submit" class="search-go" id="home-search-btn">查词</button>
       </form>
 
-      <div class="stat-row">
-        <div class="mini-stat"><b id="home-total">0</b><span>单词本</span></div>
-        <div class="mini-stat"><b id="home-due">0</b><span>待复习</span></div>
-        <div class="mini-stat"><b id="home-done">0</b><span>今日已背</span></div>
-      </div>
-
       <div class="entry-grid">
         <button class="entry-card entry-bank" id="go-bank">
-          <span class="entry-arrow">›</span>
           <span class="entry-emoji">📒</span>
           <span class="entry-title">单词本</span>
-          <span class="entry-sub" id="bank-sub">查看我的单词</span>
+          <span class="entry-sub" id="bank-sub">0 个单词</span>
           <span class="entry-mascot" data-mascot="dog"></span>
         </button>
         <button class="entry-card entry-review" id="go-review">
-          <span class="entry-arrow">›</span>
           <span class="entry-emoji">🔁</span>
           <span class="entry-title">背单词</span>
-          <span class="entry-sub" id="review-sub">开始今日复习</span>
+          <span class="entry-sub" id="review-sub">今天的都背完啦</span>
           <span class="entry-mascot" data-mascot="cat"></span>
         </button>
       </div>
 
-      <div class="home-tip" id="home-tip">
-        <span class="tip-mascot">🐶</span>
-        <p id="home-tip-text">小提示：查词后点「加入单词本」，它就会按遗忘曲线安排复习哦。</p>
-      </div>
-
-      <div class="week-card">
-        <div class="week-head"><span>本周打卡</span><span id="week-summary">0 / 7</span></div>
-        <div class="week-days" id="week-days"></div>
-      </div>
-
       <div class="home-foot">
         <button class="ghost-chip" id="btn-shuffle-bg">🎲 换个背景</button>
-        <span class="ver">v1.0</span>
       </div>
     </div>
   </section>
@@ -86,7 +67,7 @@
     <div class="page">
       <header class="page-head">
         <button class="icon-btn" id="word-back" aria-label="返回">‹</button>
-        <span class="page-title">词条详情</span>
+        <span class="page-title"></span>
         <button class="icon-btn" id="word-speak" aria-label="发音">🔊</button>
       </header>
 
@@ -94,12 +75,10 @@
         <div class="word-hero">
           <div class="word-line">
             <h2 class="word-title" id="w-word">—</h2>
-            <span class="speak-hint" id="w-phonetic"></span>
+            <span class="word-phonetic" id="w-phonetic"></span>
           </div>
           <div class="word-tags" id="w-tags"></div>
         </div>
-
-        <div class="offline-badge hidden" id="w-offline-badge">📴 离线词库</div>
 
         <section class="block">
           <h3 class="block-title">中文释义</h3>
@@ -107,13 +86,23 @@
         </section>
 
         <section class="block">
-          <h3 class="block-title">英文释义 <span class="src-tag online">在线</span></h3>
+          <h3 class="block-title">英文释义</h3>
           <div class="en-list" id="w-en"></div>
         </section>
 
         <section class="block">
-          <h3 class="block-title">例句 <span class="src-tag online">在线</span></h3>
+          <h3 class="block-title">例句</h3>
           <div class="ex-list" id="w-ex"></div>
+        </section>
+
+        <section class="block hidden" id="w-forms-block">
+          <h3 class="block-title">常见变形</h3>
+          <div class="form-list" id="w-forms"></div>
+        </section>
+
+        <section class="block hidden" id="w-usage-block">
+          <h3 class="block-title">常用用法</h3>
+          <div class="usage-list" id="w-usage"></div>
         </section>
 
         <div class="word-stats hidden" id="w-stats"></div>
@@ -138,12 +127,11 @@
       <div class="bank-tools">
         <div class="search-bar small">
           <span class="search-ico">🔍</span>
-          <input id="bank-search" type="search" placeholder="在单词本里搜索…" autocomplete="off" autocapitalize="none" spellcheck="false">
+          <input id="bank-search" type="search" placeholder="搜索单词本…" autocomplete="off" autocapitalize="none" spellcheck="false">
         </div>
         <div class="chips" id="bank-sorts">
-          <button class="chip active" data-sort="due">待复习优先</button>
+          <button class="chip active" data-sort="due">待复习</button>
           <button class="chip" data-sort="new">最近添加</button>
-          <button class="chip" data-sort="weak">记忆最弱</button>
           <button class="chip" data-sort="az">A → Z</button>
         </div>
       </div>
@@ -168,25 +156,17 @@
           <div class="rv-bar"><i id="rv-fill"></i></div>
           <span id="rv-count">0 / 0</span>
         </div>
-        <span class="rv-timer" id="rv-timer">0:00</span>
       </header>
 
       <div class="rv-stage" id="rv-stage">
-        <div class="rv-card" id="rv-card">
-          <!-- JS 渲染 -->
-        </div>
-        <div class="rv-swipe-hint" id="rv-swipe-hint">
-          <span class="sh-left">👈 不认识</span>
-          <span class="sh-right">认识 👉</span>
-        </div>
+        <div class="rv-card" id="rv-card"></div>
       </div>
 
       <div class="rv-actions" id="rv-actions">
-        <button class="rv-btn rv-no" id="rv-no"><b>✕</b><span>不认识</span></button>
         <button class="rv-btn rv-yes" id="rv-yes"><b>✓</b><span>认识</span></button>
+        <button class="rv-btn rv-no" id="rv-no"><b>✕</b><span>不认识</span></button>
       </div>
 
-      <!-- 空状态：没有到期词 / 词本是空的 -->
       <div class="rv-empty hidden" id="rv-empty">
         <div class="empty-mascot" id="rv-empty-mascot">🎉</div>
         <h3 id="rv-empty-title">今天的词都背完啦</h3>
@@ -195,12 +175,10 @@
         <button class="btn-ghost" id="rv-empty-back">回首页</button>
       </div>
 
-      <!-- 完成总结 -->
       <div class="rv-done hidden" id="rv-done">
-        <div class="done-mascot">🐱</div>
+        <div class="done-mascot" id="rv-done-mascot"></div>
         <h2>今日复习完成！</h2>
         <div class="done-stats" id="rv-done-stats"></div>
-        <div class="done-quote" id="rv-done-quote">认真背单词的你，今天也超棒。</div>
         <button class="btn-primary big" id="rv-done-home">回首页</button>
       </div>
     </div>
@@ -211,7 +189,6 @@
 <div class="toast" id="toast"></div>
 <div class="confetti-layer" id="confetti"></div>
 
-<!-- 删除确认 -->
 <div class="sheet-mask hidden" id="sheet-mask">
   <div class="sheet">
     <div class="sheet-title" id="sheet-title">确认删除？</div>
